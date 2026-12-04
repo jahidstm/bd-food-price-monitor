@@ -100,6 +100,8 @@ Result: 34,490 price rows, 124 markets, 73 commodities, 171 markets in the marke
 | 13 | Division figures are the plain median with the number of markets beside it, without a chained index | A division has 3 to 10 markets in a typical month, below the six markets rule 5 needs | all division figures | a chain with a lower minimum |
 | 14 | No combined staples index or basket cost | The data has no verified basket quantities for Bangladesh; equal weights would be a choice with no basis | none | equal-weight geometric mean of the four staples |
 | 15 | The alerts table is built in Phase 4, with the rule chosen there | The rule needs the backtest of how many alerts it would have given in past months | none | a fixed rule now |
+| 16 | The pipeline forecasts no change from the last month, with the model's 80% and 95% intervals | In the backtest no model beat it by the 5% margin set before looking (AutoETS was 0.6% better; AutoARIMA, LightGBM and the seasonal naive were worse) | all forecasts | AutoETS |
+| 17 | Alert when a market's jump against its usual position to the national median is above 20% and above the commodity's 99th percentile of jumps, in months with at least six markets | A flat 20% gives 30 alerts a month, 91% vegetables; this rule gives a median of 4 a month since September 2024 and still catches a 20% jump in steady staples | 84 alerts since September 2024 | flat 20% or 30%; the 98th percentile (6 a month) |
 
 ## The dbt build (`dbt/`)
 
@@ -133,3 +135,9 @@ It is sensitive to extreme ratios, but those are removed by decision 4 first.
 | Counted months: rice, wheat flour, lentils, palm oil | 71, 72, 71, 72 | 71, 72, 71, 72 |
 | Chained index in the latest counted month: rice, wheat flour, lentils, palm oil | 123.5065, 166.2674, 122.4059, 234.7339 | the same |
 | Rows and price total in `mart_market_latest` | 1,786 and 173,523.26 | 1,786 and 173,523.26 |
+
+## Forecasting and alerts (`notebooks/02_forecast.ipynb`, `pipeline/forecast.py`, `dbt/models/marts/mart_alerts.sql`)
+
+The backtest, the model choice and the alert rule are in the notebook; the findings with their numbers and
+strength are in `notebooks/findings_raw.md`. Decision 15 is done: `mart_alerts` holds every market-month with
+its jump, so the dashboard can show the history behind each alert.

@@ -46,3 +46,13 @@ models:
         tests: [not_null, positive]
       - name: national_median
         tests: [not_null, positive]
+
+  - name: mart_alerts
+    description: Every market-month with its jump against the market's usual relative price, and the alert flag.
+    tests:
+      - unique_combination: {arguments: {columns: [market_id, commodity, unit, month]}}
+    columns:
+      - name: jump
+        tests: [not_null]
+      - name: is_alert
+        tests: [not_null]

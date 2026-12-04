@@ -10,6 +10,8 @@ vars:
   staples: ["Rice (coarse)", "Wheat flour", "Lentils (masur)", "Oil (palm)"]
   outlier_ratio: 2.5   # decision 4
   min_markets: 6       # decision 5
+  alert_floor: 0.2     # decision 17, chosen in notebooks/02_forecast.ipynb
+  alert_quantile: 0.99 # decision 17
 
 models:
   food_prices:
