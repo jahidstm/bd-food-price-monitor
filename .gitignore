@@ -23,3 +23,5 @@ TASKS.md
 .DS_Store
 Thumbs.db
 desktop.ini
+# credentials file written by google-github-actions/auth during a run
+gha-creds-*.json

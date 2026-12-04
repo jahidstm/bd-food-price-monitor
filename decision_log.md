@@ -102,6 +102,8 @@ Result: 34,490 price rows, 124 markets, 73 commodities, 171 markets in the marke
 | 15 | The alerts table is built in Phase 4, with the rule chosen there | The rule needs the backtest of how many alerts it would have given in past months | none | a fixed rule now |
 | 16 | The pipeline forecasts no change from the last month, with the model's 80% and 95% intervals | In the backtest no model beat it by the 5% margin set before looking (AutoETS was 0.6% better; AutoARIMA, LightGBM and the seasonal naive were worse) | all forecasts | AutoETS |
 | 17 | Alert when a market's jump against its usual position to the national median is above 20% and above the commodity's 99th percentile of jumps, in months with at least six markets | A flat 20% gives 30 alerts a month, 91% vegetables; this rule gives a median of 4 a month since September 2024 and still catches a 20% jump in steady staples | 84 alerts since September 2024 | flat 20% or 30%; the 98th percentile (6 a month) |
+| 18 | Past forecasts are stored with the ratio of the chained index to the taka price at their origin, and scored on the chained index | The taka price is rescaled every month to the latest median (decision 7), so a taka forecast from an earlier run is not on the same scale as a later taka price; the index keeps its scale | every scored forecast | score in taka |
+| 19 | Every monthly run reloads and rebuilds every table, even when the source has no new month; only the forecast history waits for a new month | Sandbox tables expire after 60 days; a run that stopped early would let the dashboard empty if WFP skipped two uploads | all tables | stop the run when nothing is new |
 
 ## The dbt build (`dbt/`)
 
@@ -141,3 +143,15 @@ It is sensitive to extreme ratios, but those are removed by decision 4 first.
 The backtest, the model choice and the alert rule are in the notebook; the findings with their numbers and
 strength are in `notebooks/findings_raw.md`. Decision 15 is done: `mart_alerts` holds every market-month with
 its jump, so the dashboard can show the history behind each alert.
+
+## Monthly pipeline (`pipeline/run.py`, `.github/workflows/`)
+
+`monthly.yml` runs on the 10th of each month and on manual start. It signs in to Google Cloud through Workload
+Identity Federation (no key in GitHub), runs `python -m pipeline.run` (ingest, `dbt build`, forecast, three
+tables in the `forecasts` dataset: `latest`, `history`, `scores`), and commits `forecasts/history.csv` as
+"monthly data update" under Jahid Hasan's name. `checks.yml` runs `ruff`, `pytest` and `dbt parse` on every
+push; `dbt parse` checks the project without a connection to BigQuery.
+
+Tested on 4 December 2026 from `dev`: the first run added 12 forecasts (four staples, three months each) and
+committed the history; a second run found no new month, rebuilt the tables and made no commit. No forecast can
+be scored yet: the first scores come when WFP publishes prices for August 2026 onwards for all four staples.
