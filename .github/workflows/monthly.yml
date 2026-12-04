@@ -1,0 +1,45 @@
+name: monthly update
+
+on:
+  schedule:
+    - cron: "0 3 10 * *"   # 10th of each month, 03:00 UTC; WFP usually uploads in the first week
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commit forecasts/history.csv
+  id-token: write   # sign in to Google Cloud with Workload Identity Federation (no key stored)
+
+concurrency: monthly
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/807659566666/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: pipeline@bd-food-price-monitor.iam.gserviceaccount.com
+
+      - run: pip install -r requirements.txt
+
+      - run: python -m pipeline.run
+
+      - name: Commit the forecast history
+        run: |
+          git config user.name "Jahid Hasan"
+          git config user.email "jahidhasanstm@gmail.com"
+          git add forecasts/history.csv
+          if git diff --cached --quiet; then
+            echo "history unchanged"
+          else
+            git commit -m "monthly data update"
+            git push
+          fi

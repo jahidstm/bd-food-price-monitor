@@ -15,7 +15,7 @@ MODEL = "Naive"
 def load_series(client):
     """National staple prices from July 2020 (mart_staple_monthly), one row per staple and month."""
     sql = """
-        select commodity as unique_id, month as ds, price, is_counted
+        select commodity as unique_id, month as ds, price, chained_index, is_counted
         from marts.mart_staple_monthly
         where segment = 'local markets'
         order by 1, 2
