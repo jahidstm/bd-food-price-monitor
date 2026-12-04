@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Files from WFP on HDX, loaded unchanged by pipeline/ingest.py.
+    tables:
+      - name: prices
+        description: One row per market, commodity, unit, price type and month (the source uses the 15th).
+        loaded_at_field: "CAST(date AS TIMESTAMP)"
+        freshness:
+          # WFP usually publishes about two months after the price month.
+          warn_after: {count: 75, period: day}
+          error_after: {count: 150, period: day}
+      - name: markets
+      - name: source_meta

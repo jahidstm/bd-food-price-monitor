@@ -1,0 +1,13 @@
+# Local runs use the gcloud sign-in; GitHub Actions signs in with Workload Identity Federation.
+# Both give application default credentials, so one oauth profile covers both. No key file.
+food_prices:
+  target: prod
+  outputs:
+    prod:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT', 'bd-food-price-monitor') }}"
+      dataset: staging
+      location: asia-south1
+      threads: 4
+      job_execution_timeout_seconds: 300

@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: mart_staple_monthly
+    description: >
+      National price of the four staples by month. From July 2020 it holds the chained index of matched
+      markets and a price in taka; before that, the plain median of the division series.
+    tests:
+      - unique_combination: {arguments: {columns: [commodity, month]}}
+    columns:
+      - name: segment
+        tests:
+          - accepted_values: {arguments: {values: ["division series", "local markets"]}}
+      - name: markets
+        tests: [not_null, positive]
+      - name: median_price
+        tests: [not_null, positive]
+      - name: price
+        description: Chained index in taka; empty in months that are not counted (decision 5).
+        tests: [positive]
+      - name: change_on_year
+        description: Change in the chained index against the same month a year before.
+
+  - name: mart_staple_division
+    description: Plain median of each staple by division and month, with the number of markets.
+    tests:
+      - unique_combination: {arguments: {columns: [commodity, division, month]}}
+    columns:
+      - name: median_price
+        tests: [not_null, positive]
+
+  - name: mart_commodity_monthly
+    description: Plain national median of every retail commodity by month.
+    tests:
+      - unique_combination: {arguments: {columns: [commodity, unit, month]}}
+    columns:
+      - name: median_price
+        tests: [not_null, positive]
+
+  - name: mart_market_latest
+    description: Each market's latest price per commodity against the national median and its own past year.
+    tests:
+      - unique_combination: {arguments: {columns: [market_id, commodity, unit]}}
+    columns:
+      - name: price
+        tests: [not_null, positive]
+      - name: national_median
+        tests: [not_null, positive]

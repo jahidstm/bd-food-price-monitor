@@ -90,9 +90,46 @@ Result: 34,490 price rows, 124 markets, 73 commodities, 171 markets in the marke
 | 3 | The national series used for modelling starts in July 2020; the division series before it are kept as a separate long view and not joined on | The markets are different; a join would rest on two or three overlap months with one or two new markets | 2004 to June 2020 not used for the model | join the segments with the overlap ratio |
 | 4 | Drop a price more than 2.5 times above or below the median of its commodity, unit and month (months with at least six markets) | Catches every clear entry error while keeping real swings (the 99.9th percentile is 2.38) | 50 rows | 2 times (111 rows, drops real vegetable swings) or 3 times (23 rows, keeps clear errors) |
 | 5 | A national month counts only if at least six markets report and at least six of them also reported in the last counted month | Six is the number of division series the long history rests on; fewer gives a median of a handful of markets | November 2025 and January 2026 (rice has no prices at all in those months), palm oil September 2026; rice keeps its thin 2022 and 2023 months | 15 markets, which would cut nine rice months |
-| 6 | National price change = median of the month-to-month change in markets that report in both months, chained into an index (July 2020 = 100) | Removes the jumps that come from different markets reporting, as price indices do | all national figures | plain median across markets |
+| 6 | National price change = geometric mean of the month-to-month price ratios in markets that report in both months (a Jevons index), chained into an index (July 2020 = 100). Changed from the median of the ratios after building it in dbt, see below | Removes the jumps that come from different markets reporting, as price indices do | all national figures | median of the ratios (first choice); plain median across markets |
 | 7 | The price shown in BDT is the index scaled so that its latest month equals that month's plain median across markets, with the number of markets shown | Readers want a price in taka; the latest median is what markets charge now, and the index gives comparable history | display only | show the index without taka |
 | 8 | A month dropped by rule 5 is filled by straight-line interpolation of the log index only inside the model, flagged, and never shown or scored as data | The forecasting models need a regular monthly series | 2 months per staple (November 2025, January 2026) | drop the staple |
 | 9 | Keep `aggregate` and `actual` prices together | They never overlap for the same market and month, and the market IDs stay the same; the September 2024 change cannot be separated from real events | all rows | drop the aggregate period (2020 to August 2024) |
 | 10 | Keep the markets in the Rohingya response area and tag them | Their staple prices are close to the national median | 4 markets | leave them out of national figures |
 | 11 | Store the month as the first day of the month in staging | The source always uses the 15th, which carries no information | all rows | keep the 15th |
+| 12 | Prices given for a weight (500 G milk powder, 12 KG gas, 100 KG wholesale) are converted to per kg; piece, roll and pack units stay as they are | Lets the dashboard compare like with like | 148 retail rows and 867 wholesale rows | keep source units |
+| 13 | Division figures are the plain median with the number of markets beside it, without a chained index | A division has 3 to 10 markets in a typical month, below the six markets rule 5 needs | all division figures | a chain with a lower minimum |
+| 14 | No combined staples index or basket cost | The data has no verified basket quantities for Bangladesh; equal weights would be a choice with no basis | none | equal-weight geometric mean of the four staples |
+| 15 | The alerts table is built in Phase 4, with the rule chosen there | The rule needs the backtest of how many alerts it would have given in past months | none | a fixed rule now |
+
+## The dbt build (`dbt/`)
+
+Layers: `stg_prices` and `stg_markets` (views over `raw`), `int_retail_prices` (retail, outlier flag) and
+`int_staple_chain` (counted months and the chained index, a recursive query), and four tables in `marts`:
+`mart_staple_monthly`, `mart_staple_division`, `mart_commodity_monthly`, `mart_market_latest`. 47 models and
+tests pass. Source freshness warns: the newest month (September 2026) is more than 75 days old on
+4 December 2026, which is how WFP publishes, not a fault.
+
+**Why decision 6 changed.** With the median of the ratios, most links were exactly 1, because most markets
+keep the same price from one month to the next (in July 2026, 60% of the 72 lentil markets that reported in
+both months had the same price). The median then ignores the markets that did change: 43 of 70 lentil links
+and 43 of 71 wheat flour links were exactly 1, and over the whole period the rice index drifted away from
+the market prices:
+
+| Staple | Change July 2020 to latest, plain median | Median-of-ratios chain | Geometric-mean chain |
+|---|---|---|---|
+| Rice (coarse) | +21.0% | +35.2% | +23.5% |
+| Wheat flour | +69.1% | +56.9% | +66.3% |
+| Lentils (masur) | +27.6% | +24.3% | +22.4% |
+| Oil (palm) | +138.1% | +125.6% | +134.7% |
+
+The geometric mean of price ratios is the standard formula for the lowest level of a consumer price index.
+It is sensitive to extreme ratios, but those are removed by decision 4 first.
+
+**Cross-check against pandas on the raw file** (recomputed from the CSV, not from BigQuery):
+
+| Number | pandas | BigQuery |
+|---|---|---|
+| Outlier rows (decision 4) | 50 | 50 |
+| Counted months: rice, wheat flour, lentils, palm oil | 71, 72, 71, 72 | 71, 72, 71, 72 |
+| Chained index in the latest counted month: rice, wheat flour, lentils, palm oil | 123.5065, 166.2674, 122.4059, 234.7339 | the same |
+| Rows and price total in `mart_market_latest` | 1,786 and 173,523.26 | 1,786 and 173,523.26 |

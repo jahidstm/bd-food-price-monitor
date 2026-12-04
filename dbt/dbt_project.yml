@@ -1,0 +1,24 @@
+name: food_prices
+version: "1.0"
+profile: food_prices
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  staples: ["Rice (coarse)", "Wheat flour", "Lentils (masur)", "Oil (palm)"]
+  outlier_ratio: 2.5   # decision 4
+  min_markets: 6       # decision 5
+
+models:
+  food_prices:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

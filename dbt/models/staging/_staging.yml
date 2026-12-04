@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_prices
+    description: Typed prices with units per kg or litre where a weight is given; one row per key.
+    columns:
+      - name: month
+        tests: [not_null]
+      - name: market_id
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_markets'), field: market_id}}
+      - name: commodity
+        tests: [not_null]
+      - name: price_type
+        tests:
+          - accepted_values: {arguments: {values: ["Retail", "Wholesale"]}}
+      - name: price_flag
+        tests:
+          - accepted_values: {arguments: {values: ["actual", "aggregate", "actual,aggregate"]}}
+      - name: unit
+        tests:
+          - accepted_values: {arguments: {values: ["KG", "L", "1 piece", "1 Roll", "10 pcs"]}}
+      - name: price
+        tests: [not_null, positive]
+    tests:
+      - unique_combination: {arguments: {columns: [market_id, commodity_id, unit, price_type, month]}}
+
+  - name: stg_markets
+    description: The market list, with the Rohingya response area markets tagged.
+    columns:
+      - name: market_id
+        tests: [unique, not_null]
