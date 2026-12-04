@@ -1,0 +1,7 @@
+# The dashboard needs only these; Streamlit Community Cloud reads this file, not the one at the root.
+db-dtypes==1.9.0
+google-cloud-bigquery==3.47.1
+pandas==2.3.3
+plotly==7.2.0
+pyarrow==26.0.1
+streamlit==1.68.0
