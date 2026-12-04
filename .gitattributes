@@ -1,0 +1,2 @@
+# shell scripts must keep Unix line endings so they run on GitHub Actions (Linux)
+*.sh text eol=lf
