@@ -154,4 +154,5 @@ push; `dbt parse` checks the project without a connection to BigQuery.
 
 Tested on 4 December 2026 from `dev`: the first run added 12 forecasts (four staples, three months each) and
 committed the history; a second run found no new month, rebuilt the tables and made no commit. No forecast can
-be scored yet: the first scores come when WFP publishes prices for August 2026 onwards for all four staples.
+be scored yet: the first scores come with the first WFP upload that adds a counted month after each
+staple's origin (July 2026, or August 2026 for wheat flour).
