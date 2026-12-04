@@ -1,0 +1,36 @@
+name: dbt docs
+
+on:
+  push:
+    branches: [main, dev]
+    paths: ["dbt/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # Google Cloud sign-in (Workload Identity Federation)
+  pages: write
+
+concurrency: docs
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/807659566666/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: pipeline@bd-food-price-monitor.iam.gserviceaccount.com
+      - run: pip install -r requirements.txt
+      - run: dbt docs generate --project-dir dbt --profiles-dir dbt
+      - run: mkdir site && cp dbt/target/index.html dbt/target/manifest.json dbt/target/catalog.json site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
