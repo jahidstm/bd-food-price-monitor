@@ -1,0 +1,24 @@
+# raw downloads stay local; scripts rebuild them
+data/raw/*
+!data/raw/.gitkeep
+
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# secrets and keys never go in the repo
+.env
+*.env
+*key*.json
+credentials*.json
+.streamlit/secrets.toml
+
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+TASKS.md
+.DS_Store
+Thumbs.db
+desktop.ini
